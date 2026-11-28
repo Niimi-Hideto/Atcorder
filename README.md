@@ -1,12 +1,6 @@
 # AtCoder
 
-競技プログラミングの精進リポジトリ。C++でAtCoderの過去問（ABC300以降）を解いています。
-
-- 言語：C++17
-- ACしたコードのみ管理
-- ファイル名はコンテスト番号＋問題記号（例：`A460.cpp`, `B457.cpp`）
-
-## 成績
+C++でAtCoderの過去問（ABC300以降）と『競技プログラミングの鉄則』を解いている精進リポジトリです。目標は緑（800）。
 
 <!-- ATCODER-STATS:START -->
 <a href="https://atcoder.jp/users/nim16">
@@ -16,9 +10,18 @@
 </picture>
 </a>
 
+## レート推移
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="stats/rating-dark.svg">
   <img alt="AtCoder レート推移" src="stats/rating-light.svg">
+</picture>
+
+## 精進
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="stats/cumulative-dark.svg">
+  <img alt="初めてACした問題数の累積" src="stats/cumulative-light.svg">
 </picture>
 
 <picture>
@@ -26,24 +29,18 @@
   <img alt="AtCoder 精進ヒートマップ" src="stats/ac-heatmap-light.svg">
 </picture>
 
-このリポジトリで管理している問題数（書き直しは1問として数える）
-
-| A | B | C | D | E | 鉄則本 |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| 111 | 88 | 74 | 8 | 0 | 125 |
-
-<sub>2026-11-29 更新｜GitHub Actions で毎日自動更新。AC数とヒートマップは [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/nim16) の提出データから集計</sub>
+<sub>GitHub Actions で毎日自動更新（2026-11-29 更新）。AC数と精進のグラフは [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/nim16) の提出データから集計</sub>
 <!-- ATCODER-STATS:END -->
 
-## フォルダ構成
+## リポジトリの中身
 
-```
-Atcorder/
-├── ABC_A/       # A問題
-├── ABC_B/       # B問題
-├── ABC_C/       # C問題
-├── ABC_D/       # D問題
-├── ABC_Re_A/    # A問題の復習・書き直し
-├── ABC_Re_B/    # B問題の復習・書き直し
-└── ABC_Re_C/    # C問題の復習・書き直し
-```
+| 場所 | 内容 |
+|---|---|
+| [`ABC_A`](ABC_A) ・ [`ABC_B`](ABC_B) ・ [`ABC_C`](ABC_C) ・ [`ABC_D`](ABC_D) ・ [`ABC_E`](ABC_E) | ABCの問題記号ごとの解答 |
+| [`ABC_Re_A`](ABC_Re_A) ・ [`ABC_Re_B`](ABC_Re_B) ・ [`ABC_Re_C`](ABC_Re_C) | 解けなかった問題の解き直し・書き直し |
+| [`競技プログラミングの鉄則`](競技プログラミングの鉄則) | 鉄則本の問題（章ごとのフォルダ） |
+| [`template.cpp`](template.cpp) | 解答のひな形 |
+| [`.github`](.github) ・ [`stats`](stats) | このREADMEの自動更新（スクリプトと生成した画像） |
+
+- 言語は C++17。ACしたコードだけを置く
+- ファイル名は問題記号＋コンテスト番号（例：`A460.cpp`）。同じ問題の書き直しは `C449_2.cpp` のように末尾に番号を付ける

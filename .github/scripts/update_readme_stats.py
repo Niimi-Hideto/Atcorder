@@ -24,6 +24,7 @@ README = Path("README.md")
 HEATMAPS = {t: Path(f"stats/ac-heatmap-{t}.svg") for t in ("light", "dark")}
 RATING_CHARTS = {t: Path(f"stats/rating-{t}.svg") for t in ("light", "dark")}
 CARDS = {t: Path(f"stats/card-{t}.svg") for t in ("light", "dark")}
+CUMULATIVE = {t: Path(f"stats/cumulative-{t}.svg") for t in ("light", "dark")}
 START = "<!-- ATCODER-STATS:START -->"
 END = "<!-- ATCODER-STATS:END -->"
 HEADERS = {
@@ -69,12 +70,28 @@ def fetch_submissions():
         time.sleep(2)
 
 
-def first_ac_dates(subs) -> dict:
-    """問題ごとに、初めて AC した日（日本時間）を返す。"""
+# 累積グラフの分類（下から積む順）
+CATEGORIES = ["ABC A", "ABC B", "ABC C", "ABC D〜", "鉄則本", "その他"]
+
+
+def category_of(problem_id: str, contest_id: str) -> str:
+    m = re.fullmatch(r"abc\d+_([a-h])", problem_id)
+    if contest_id.startswith("abc") and m:
+        return {"a": "ABC A", "b": "ABC B", "c": "ABC C"}.get(m.group(1), "ABC D〜")
+    if contest_id == "tessoku-book":
+        return "鉄則本"
+    return "その他"
+
+
+def first_acs(subs) -> dict:
+    """問題ごとに (初めて AC した日（日本時間）, 分類) を返す。"""
     first = {}
     for s in sorted(subs, key=lambda s: s["epoch_second"]):
         if s["result"] == "AC" and s["problem_id"] not in first:
-            first[s["problem_id"]] = datetime.fromtimestamp(s["epoch_second"], JST).date()
+            first[s["problem_id"]] = (
+                datetime.fromtimestamp(s["epoch_second"], JST).date(),
+                category_of(s["problem_id"], s["contest_id"]),
+            )
     return first
 
 
@@ -84,17 +101,6 @@ def color_of(rating: int):
             nxt = COLORS[i - 1] if i > 0 else None
             return name, emoji, nxt
     raise ValueError(rating)
-
-
-def count_unique(folder: str, pattern: str) -> int:
-    """folder 以下の .cpp から pattern に合う問題IDを数える（_2 などの書き直しは1問扱い）。"""
-    regex = re.compile(pattern)
-    ids = set()
-    for path in Path(folder).rglob("*.cpp"):
-        m = regex.fullmatch(path.name)
-        if m:
-            ids.add(m.group(1))
-    return len(ids)
 
 
 # ---------------------------------------------------------------- ヒートマップ
@@ -138,7 +144,7 @@ def streaks(days: set, today: date):
 
 def build_heatmap(first: dict, today: date, theme: str) -> str:
     pal = THEMES[theme]
-    per_day = Counter(first.values())
+    per_day = Counter(d for d, _ in first.values())
     # 列＝週（日曜はじまり）。今週の土曜までを描き、未来の日も空マスで置く
     # （日付が進むだけでは SVG が変わらないようにするため）
     end = today + timedelta(days=(5 - today.weekday()) % 7)
@@ -157,9 +163,7 @@ def build_heatmap(first: dict, today: date, theme: str) -> str:
         f".t{{font-size:13px;font-weight:600;fill:{pal['title']}}}.s{{font-size:11px}}",
         "".join(f".l{i}{{fill:{c}}}" for i, c in enumerate(pal["levels"])),
         "</style>",
-        f'<text class="t" x="0" y="15">AtCoder 精進ヒートマップ</text>',
-        f'<text class="s" x="{width - 8}" y="15" text-anchor="end">'
-        f"直近1年 {in_range}問 ・ 連続 {cur}日（最長 {best}日）</text>",
+        f'<text class="s" x="0" y="15">直近1年 {in_range}問 ・ 連続 {cur}日（最長 {best}日）</text>',
     ]
 
     # 月ラベル：その月の1日を含む週の列に置く（前のラベルと近すぎたら省く）
@@ -228,8 +232,8 @@ def build_rating_chart(rated: list, theme: str) -> str:
     next_border = next((low for low, _ in BANDS if low > highest), highest + 400)
     y_max = next_border + 200
 
-    width, height = 727, 230
-    left, right, top, bottom = 38, 14, 34, 24
+    width, height = 727, 210
+    left, right, top, bottom = 38, 14, 14, 24
     plot_w, plot_h = width - left - right, height - top - bottom
     d0, d1 = points[0][0], points[-1][0]
     span = max((d1 - d0).days, 1)
@@ -248,7 +252,6 @@ def build_rating_chart(rated: list, theme: str) -> str:
         f"fill:{pal['text']};font-size:10px}}",
         f".t{{font-size:13px;font-weight:600;fill:{pal['title']}}}.s{{font-size:11px}}",
         "</style>",
-        '<text class="t" x="0" y="15">AtCoder レート推移</text>',
     ]
 
     # 色帯
@@ -369,37 +372,125 @@ def picture(paths: dict, alt: str) -> list:
     ]
 
 
+# ---------------------------------------------------------------- 累積AC
+
+STACK_THEMES = {
+    "light": {"text": "#57606a", "grid": "#d0d7de",
+              "colors": ["#b6d4ee", "#7fb2e0", "#3f86c9", "#1f4e8c", "#f0a35e", "#c4c9cf"]},
+    "dark": {"text": "#8b949e", "grid": "#30363d",
+             "colors": ["#2b4a6e", "#3d6fa6", "#5b9be0", "#a3cdfa", "#d18a45", "#545d68"]},
+}
+
+
+def build_cumulative(first: dict, theme: str) -> str:
+    """初めて AC した問題数の累積を、分類ごとに積み上げた面グラフ。"""
+    pal = STACK_THEMES[theme]
+    per_day = {c: Counter() for c in CATEGORIES}
+    for d, cat in first.values():
+        per_day[cat][d] += 1
+    totals = {c: sum(per_day[c].values()) for c in CATEGORIES}
+    d0 = min(d for d, _ in first.values())
+    d1 = max(d for d, _ in first.values())
+    days = [d0 + timedelta(days=i) for i in range((d1 - d0).days + 1)]
+
+    # 日ごとの累積（分類ごと）
+    cum, run = [], {c: 0 for c in CATEGORIES}
+    for d in days:
+        for c in CATEGORIES:
+            run[c] += per_day[c][d]
+        cum.append(dict(run))
+    total = sum(totals.values())
+    step = next(st for st in (50, 100, 200, 500, 1000, 2000) if total / st <= 5)
+    y_max = -(-total // step) * step
+
+    width, height = 727, 220
+    left, right, top, bottom = 38, 14, 34, 24
+    plot_w, plot_h = width - left - right, height - top - bottom
+    span = max(len(days) - 1, 1)
+
+    def x(i: int) -> float:
+        return left + plot_w * i / span
+
+    def y(v: float) -> float:
+        return top + plot_h * (1 - v / y_max)
+
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" aria-label="AtCoder cumulative AC">',
+        "<style>",
+        "text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;"
+        f"fill:{pal['text']};font-size:10px}}",
+        ".s{font-size:11px}",
+        "</style>",
+    ]
+
+    # 凡例（分類と問題数）
+    lx = 0
+    for c, color in zip(CATEGORIES, pal["colors"]):
+        label = f"{c} {totals[c]}"
+        out.append(f'<rect x="{lx:.0f}" y="6" width="10" height="10" rx="2" fill="{color}"/>')
+        out.append(f'<text class="s" x="{lx + 14:.0f}" y="15">{label}</text>')
+        lx += 14 + sum(11 if ord(ch) > 0x2000 else 6.3 for ch in label) + 16
+    out.append(f'<text class="s" x="{width - right}" y="15" text-anchor="end">合計 {total}問</text>')
+
+    # 目盛り
+    for v in range(0, y_max + 1, step):
+        out.append(f'<text x="{left - 6}" y="{y(v) + 3.5:.1f}" text-anchor="end">{v}</text>')
+        out.append(
+            f'<line x1="{left}" y1="{y(v):.1f}" x2="{left + plot_w}" y2="{y(v):.1f}" '
+            f'stroke="{pal["grid"]}" stroke-dasharray="2 3"/>'
+        )
+
+    # 月ラベル
+    last_x, m = -100.0, date(d0.year, d0.month, 1)
+    while m <= d1:
+        mx = x((max(m, d0) - d0).days)
+        if mx - last_x >= 40:
+            out.append(f'<text x="{mx:.1f}" y="{height - 6}" text-anchor="middle">{m.month}月</text>')
+            last_x = mx
+        m = date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+
+    # 積み上げ面
+    base = [0] * len(days)
+    for c, color in zip(CATEGORIES, pal["colors"]):
+        upper = [base[i] + cum[i][c] for i in range(len(days))]
+        if totals[c]:
+            pts = [f"{x(i):.1f},{y(v):.1f}" for i, v in enumerate(upper)]
+            pts += [f"{x(i):.1f},{y(base[i]):.1f}" for i in reversed(range(len(days)))]
+            out.append(f'<polygon points="{" ".join(pts)}" fill="{color}"/>')
+        base = upper
+    out.append("</svg>")
+    return "\n".join(out) + "\n"
+
+
 # ---------------------------------------------------------------- README
 
-def build_block(updated: str, ac: int, rated: list) -> str:
-    # ABC_X/ は「X + 3桁」（例：A460.cpp, C449_2.cpp）。X1.cpp のような作業用ファイルは数えない
-    abc = {c: count_unique(f"ABC_{c}", rf"({c}\d{{3}})(?:_.*)?\.cpp") for c in "ABCDE"}
-    tessoku = count_unique("競技プログラミングの鉄則", r"([A-C]\d{2})(?:_.*)?\.cpp")
-
+def build_block(updated: str) -> str:
     lines = [
         START,
         f'<a href="https://atcoder.jp/users/{USER}">',
         *picture(CARDS, f"AtCoder {USER} のレート"),
         "</a>",
         "",
+        "## レート推移",
+        "",
         *picture(RATING_CHARTS, "AtCoder レート推移"),
+        "",
+        "## 精進",
+        "",
+        *picture(CUMULATIVE, "初めてACした問題数の累積"),
         "",
         *picture(HEATMAPS, "AtCoder 精進ヒートマップ"),
         "",
-        "このリポジトリで管理している問題数（書き直しは1問として数える）",
-        "",
-        "| A | B | C | D | E | 鉄則本 |",
-        "|:---:|:---:|:---:|:---:|:---:|:---:|",
-        "| " + " | ".join(str(abc[c]) for c in "ABCDE") + f" | {tessoku} |",
-        "",
-        f"<sub>{updated} 更新｜GitHub Actions で毎日自動更新。AC数とヒートマップは [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/{USER}) の提出データから集計</sub>",
+        f"<sub>GitHub Actions で毎日自動更新（{updated} 更新）。"
+        f"AC数と精進のグラフは [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/{USER}) の提出データから集計</sub>",
         END,
     ]
     return "\n".join(lines)
 
 
-def strip_date(block: str) -> str:
-    return re.sub(r"<sub>\d{4}-\d{2}-\d{2} 更新", "<sub>DATE 更新", block)
+def strip_date(text: str) -> str:
+    return re.sub(r"（\d{4}-\d{2}-\d{2} 更新）", "（DATE 更新）", text)
 
 
 def main() -> int:
@@ -409,21 +500,24 @@ def main() -> int:
         return 1
 
     today = datetime.now(JST).date()
-    first = first_ac_dates(fetch_submissions())
+    first = first_acs(fetch_submissions())
     history = fetch_json(f"https://atcoder.jp/users/{USER}/history/json")
     rated = [h for h in history if h.get("IsRated")]
-    if not rated:
-        raise RuntimeError("レーティング対象のコンテスト履歴が取得できませんでした")
+    if not rated or not first:
+        raise RuntimeError("コンテスト履歴または提出データが取得できませんでした")
 
-    for theme, path in HEATMAPS.items():
-        path.parent.mkdir(exist_ok=True)
-        path.write_text(build_heatmap(first, today, theme), encoding="utf-8")
-    for theme, path in RATING_CHARTS.items():
-        path.write_text(build_rating_chart(rated, theme), encoding="utf-8")
-    for theme, path in CARDS.items():
-        path.write_text(build_card(rated, len(first), theme), encoding="utf-8")
+    outputs = [
+        (HEATMAPS, lambda t: build_heatmap(first, today, t)),
+        (CUMULATIVE, lambda t: build_cumulative(first, t)),
+        (RATING_CHARTS, lambda t: build_rating_chart(rated, t)),
+        (CARDS, lambda t: build_card(rated, len(first), t)),
+    ]
+    for paths, build in outputs:
+        for theme, path in paths.items():
+            path.parent.mkdir(exist_ok=True)
+            path.write_text(build(theme), encoding="utf-8")
 
-    new_block = build_block(today.isoformat(), len(first), rated)
+    new_block = build_block(today.isoformat())
     head, rest = text.split(START, 1)
     old_block, tail = rest.split(END, 1)
     old_block = START + old_block + END
@@ -434,7 +528,6 @@ def main() -> int:
 
     README.write_text(head + new_block + tail, encoding="utf-8")
     print("README.md を更新しました")
-    print(new_block)
     return 0
 
 
