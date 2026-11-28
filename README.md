@@ -1,6 +1,6 @@
 # AtCoder
 
-C++でAtCoderの過去問（ABC300以降）と『競技プログラミングの鉄則』を解いている精進リポジトリです。目標は緑（800）。
+C++でAtCoderの過去問（ABC300以降）と『競技プログラミングの鉄則』を解いている精進リポジトリです。
 
 <!-- ATCODER-STATS:START -->
 <a href="https://atcoder.jp/users/nim16">
