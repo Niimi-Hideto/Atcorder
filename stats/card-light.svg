@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="727" height="118" viewBox="0 0 727 118" role="img" aria-label="AtCoder rating card">
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;fill:#57606a;font-size:11px}
+.t{font-size:13px;font-weight:600;fill:#1f2328}
+.r{font-size:42px;font-weight:700;fill:#804000}
+.c{font-size:15px;font-weight:600;fill:#804000}
+.m{font-size:12px}
+</style>
+<text class="t" x="0" y="15">AtCoder nim16</text>
+<text class="m" x="727" y="15" text-anchor="end">最高 742 ・ 25回参加 ・ 410 AC</text>
+<text class="r" x="0" y="66">742</text>
+<text class="c" x="83" y="66">茶</text>
+<rect x="0" y="82" width="727" height="10" rx="5" fill="#ebedf0"/>
+<rect x="0" y="82" width="621.6" height="10" rx="5" fill="#804000"/>
+<text class="m" x="727" y="66" text-anchor="end"><tspan fill="#008000" font-weight="600">緑</tspan>まであと <tspan font-weight="600" fill="#1f2328">58</tspan></text>
+<text x="0" y="108">400</text>
+<text x="727" y="108" text-anchor="end">800</text>
+</svg>

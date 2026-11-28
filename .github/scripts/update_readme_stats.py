@@ -23,6 +23,7 @@ USER = "nim16"
 README = Path("README.md")
 HEATMAPS = {t: Path(f"stats/ac-heatmap-{t}.svg") for t in ("light", "dark")}
 RATING_CHARTS = {t: Path(f"stats/rating-{t}.svg") for t in ("light", "dark")}
+CARDS = {t: Path(f"stats/card-{t}.svg") for t in ("light", "dark")}
 START = "<!-- ATCODER-STATS:START -->"
 END = "<!-- ATCODER-STATS:END -->"
 HEADERS = {
@@ -248,8 +249,6 @@ def build_rating_chart(rated: list, theme: str) -> str:
         f".t{{font-size:13px;font-weight:600;fill:{pal['title']}}}.s{{font-size:11px}}",
         "</style>",
         '<text class="t" x="0" y="15">AtCoder レート推移</text>',
-        f'<text class="s" x="{width - right}" y="15" text-anchor="end">'
-        f"現在 {rating} ・ 最高 {highest} ・ {len(points)}回</text>",
     ]
 
     # 色帯
@@ -298,6 +297,68 @@ def build_rating_chart(rated: list, theme: str) -> str:
     return "\n".join(out) + "\n"
 
 
+# ---------------------------------------------------------------- 成績カード
+
+# 暗い背景で文字として読めるよう、ダーク用は明るめにした色
+DARK_TEXT = {
+    "#808080": "#a8a8a8", "#804000": "#d08a4c", "#008000": "#3fb950", "#00C0C0": "#39c5cf",
+    "#0000FF": "#7b9bff", "#C0C000": "#d9c84a", "#FF8000": "#ff9a3c", "#FF0000": "#ff6b6b",
+}
+CARD_THEMES = {
+    "light": {"text": "#57606a", "title": "#1f2328", "track": "#ebedf0"},
+    "dark": {"text": "#8b949e", "title": "#e6edf3", "track": "#2d333b"},
+}
+
+
+def build_card(rated: list, ac: int, theme: str) -> str:
+    pal = CARD_THEMES[theme]
+    rating = rated[-1]["NewRating"]
+    highest = max(h["NewRating"] for h in rated)
+    name, _, nxt = color_of(rating)
+    low = [lo for lo, _ in BANDS if rating >= lo][-1]
+
+    def tint(c: str) -> str:
+        return DARK_TEXT[c] if theme == "dark" else c
+
+    color = tint(band_color(rating))
+    width, height = 727, 118
+    bar_y, bar_h = 82, 10
+
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" aria-label="AtCoder rating card">',
+        "<style>",
+        "text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;"
+        f"fill:{pal['text']};font-size:11px}}",
+        f".t{{font-size:13px;font-weight:600;fill:{pal['title']}}}",
+        f".r{{font-size:42px;font-weight:700;fill:{color}}}",
+        f".c{{font-size:15px;font-weight:600;fill:{color}}}",
+        ".m{font-size:12px}",
+        "</style>",
+        f'<text class="t" x="0" y="15">AtCoder {USER}</text>',
+        f'<text class="m" x="{width}" y="15" text-anchor="end">'
+        f"最高 {highest} ・ {len(rated)}回参加 ・ {ac} AC</text>",
+        f'<text class="r" x="0" y="66">{rating}</text>',
+        f'<text class="c" x="{len(str(rating)) * 25 + 8}" y="66">{name}</text>',
+        f'<rect x="0" y="{bar_y}" width="{width}" height="{bar_h}" rx="5" fill="{pal["track"]}"/>',
+    ]
+    if nxt:
+        high, next_name, next_color = nxt[0], nxt[1], tint(band_color(nxt[0]))
+        ratio = (rating - low) / (high - low)
+        out += [
+            f'<rect x="0" y="{bar_y}" width="{width * ratio:.1f}" height="{bar_h}" rx="5" fill="{color}"/>',
+            f'<text class="m" x="{width}" y="66" text-anchor="end">'
+            f'<tspan fill="{next_color}" font-weight="600">{next_name}</tspan>まであと '
+            f'<tspan font-weight="600" fill="{pal["title"]}">{high - rating}</tspan></text>',
+            f'<text x="0" y="{bar_y + bar_h + 16}">{low}</text>',
+            f'<text x="{width}" y="{bar_y + bar_h + 16}" text-anchor="end">{high}</text>',
+        ]
+    else:
+        out.append(f'<rect x="0" y="{bar_y}" width="{width}" height="{bar_h}" rx="5" fill="{color}"/>')
+    out.append("</svg>")
+    return "\n".join(out) + "\n"
+
+
 def picture(paths: dict, alt: str) -> list:
     """GitHub のテーマに合わせてライト／ダークの画像を出し分ける。"""
     return [
@@ -311,23 +372,15 @@ def picture(paths: dict, alt: str) -> list:
 # ---------------------------------------------------------------- README
 
 def build_block(updated: str, ac: int, rated: list) -> str:
-    rating = rated[-1]["NewRating"]
-    highest = max(h["NewRating"] for h in rated)
-
-    name, emoji, nxt = color_of(rating)
-    to_next = f"{nxt[2]}{nxt[1]}まであと **{nxt[0] - rating}**" if nxt else "—"
-
     # ABC_X/ は「X + 3桁」（例：A460.cpp, C449_2.cpp）。X1.cpp のような作業用ファイルは数えない
     abc = {c: count_unique(f"ABC_{c}", rf"({c}\d{{3}})(?:_.*)?\.cpp") for c in "ABCDE"}
     tessoku = count_unique("競技プログラミングの鉄則", r"([A-C]\d{2})(?:_.*)?\.cpp")
 
     lines = [
         START,
-        f"[![AtCoder](https://img.shields.io/badge/AtCoder-{USER}-black)](https://atcoder.jp/users/{USER})",
-        "",
-        "| 色 | レート | 最高 | 次の色 | 参加 | AC数 |",
-        "|:---:|:---:|:---:|:---:|:---:|:---:|",
-        f"| {emoji}{name} | **{rating}** | {highest} | {to_next} | {len(rated)}回 | {ac}問 |",
+        f'<a href="https://atcoder.jp/users/{USER}">',
+        *picture(CARDS, f"AtCoder {USER} のレート"),
+        "</a>",
         "",
         *picture(RATING_CHARTS, "AtCoder レート推移"),
         "",
@@ -367,6 +420,8 @@ def main() -> int:
         path.write_text(build_heatmap(first, today, theme), encoding="utf-8")
     for theme, path in RATING_CHARTS.items():
         path.write_text(build_rating_chart(rated, theme), encoding="utf-8")
+    for theme, path in CARDS.items():
+        path.write_text(build_card(rated, len(first), theme), encoding="utf-8")
 
     new_block = build_block(today.isoformat(), len(first), rated)
     head, rest = text.split(START, 1)

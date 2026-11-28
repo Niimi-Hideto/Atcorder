@@ -9,11 +9,12 @@
 ## 成績
 
 <!-- ATCODER-STATS:START -->
-[![AtCoder](https://img.shields.io/badge/AtCoder-nim16-black)](https://atcoder.jp/users/nim16)
-
-| 色 | レート | 最高 | 次の色 | 参加 | AC数 |
-|:---:|:---:|:---:|:---:|:---:|:---:|
-| 🟤茶 | **742** | 742 | 🟢緑まであと **58** | 25回 | 410問 |
+<a href="https://atcoder.jp/users/nim16">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="stats/card-dark.svg">
+  <img alt="AtCoder nim16 のレート" src="stats/card-light.svg">
+</picture>
+</a>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="stats/rating-dark.svg">
