@@ -428,9 +428,10 @@ def build_cumulative(first: dict, theme: str) -> str:
     lx = 0
     for c, color in zip(CATEGORIES, pal["colors"]):
         label = f"{c} {totals[c]}"
-        out.append(f'<rect x="{lx:.0f}" y="6" width="10" height="10" rx="2" fill="{color}"/>')
-        out.append(f'<text class="s" x="{lx + 14:.0f}" y="15">{label}</text>')
-        lx += 14 + sum(11 if ord(ch) > 0x2000 else 6.3 for ch in label) + 16
+        out.append(f'<rect x="{lx}" y="6" width="10" height="10" rx="2" fill="{color}"/>')
+        out.append(f'<text class="s" x="{lx + 14}" y="15">{label}</text>')
+        # 整数だけで計算する（Python のバージョンで小数の誤差が変わり、SVG が揺れないように）
+        lx += 14 + sum(11 if ord(ch) > 0x2000 else 6 for ch in label) + 18
     out.append(f'<text class="s" x="{width - right}" y="15" text-anchor="end">合計 {total}問</text>')
 
     # 目盛り
