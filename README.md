@@ -9,6 +9,19 @@
 ## 成績
 
 <!-- ATCODER-STATS:START -->
+[![AtCoder](https://img.shields.io/badge/AtCoder-nim16-black)](https://atcoder.jp/users/nim16)
+
+| 色 | レート | 最高 | 次の色 | 参加 | AC数 |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| 🟤茶 | **742** | 742 | 🟢緑まであと **58** | 25回 | 406問 |
+
+このリポジトリで管理している問題数（書き直しは1問として数える）
+
+| A | B | C | D | E | 鉄則本 |
+|:---:|:---:|:---:|:---:|:---:|:---:|
+| 111 | 88 | 74 | 8 | 0 | 125 |
+
+<sub>2026-11-29 更新｜GitHub Actions で毎日自動更新。AC数は [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/nim16) の値</sub>
 <!-- ATCODER-STATS:END -->
 
 ## フォルダ構成
