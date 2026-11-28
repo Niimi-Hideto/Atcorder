@@ -367,7 +367,7 @@ def picture(paths: dict, alt: str) -> list:
     return [
         "<picture>",
         f'  <source media="(prefers-color-scheme: dark)" srcset="{paths["dark"].as_posix()}">',
-        f'  <img alt="{alt}" src="{paths["light"].as_posix()}">',
+        f'  <img alt="{alt}" src="{paths["light"].as_posix()}" width="100%">',
         "</picture>",
     ]
 

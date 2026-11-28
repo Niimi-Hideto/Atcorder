@@ -6,7 +6,7 @@ C++でAtCoderの過去問（ABC300以降）と『競技プログラミングの�
 <a href="https://atcoder.jp/users/nim16">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="stats/card-dark.svg">
-  <img alt="AtCoder nim16 のレート" src="stats/card-light.svg">
+  <img alt="AtCoder nim16 のレート" src="stats/card-light.svg" width="100%">
 </picture>
 </a>
 
@@ -14,19 +14,19 @@ C++でAtCoderの過去問（ABC300以降）と『競技プログラミングの�
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="stats/rating-dark.svg">
-  <img alt="AtCoder レート推移" src="stats/rating-light.svg">
+  <img alt="AtCoder レート推移" src="stats/rating-light.svg" width="100%">
 </picture>
 
 ## 精進
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="stats/cumulative-dark.svg">
-  <img alt="初めてACした問題数の累積" src="stats/cumulative-light.svg">
+  <img alt="初めてACした問題数の累積" src="stats/cumulative-light.svg" width="100%">
 </picture>
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="stats/ac-heatmap-dark.svg">
-  <img alt="AtCoder 精進ヒートマップ" src="stats/ac-heatmap-light.svg">
+  <img alt="AtCoder 精進ヒートマップ" src="stats/ac-heatmap-light.svg" width="100%">
 </picture>
 
 <sub>GitHub Actions で毎日自動更新（2026-11-29 更新）。AC数と精進のグラフは [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/nim16) の提出データから集計</sub>
