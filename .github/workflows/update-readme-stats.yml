@@ -25,12 +25,12 @@ jobs:
 
       - name: 変化があればコミット
         run: |
-          if git diff --quiet README.md; then
+          if [ -z "$(git status --porcelain -- README.md stats)" ]; then
             echo "変化なし"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md
+          git add README.md stats
           git commit -m "README の成績を更新"
           git push

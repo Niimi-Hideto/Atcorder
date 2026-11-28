@@ -13,7 +13,12 @@
 
 | 色 | レート | 最高 | 次の色 | 参加 | AC数 |
 |:---:|:---:|:---:|:---:|:---:|:---:|
-| 🟤茶 | **742** | 742 | 🟢緑まであと **58** | 25回 | 406問 |
+| 🟤茶 | **742** | 742 | 🟢緑まであと **58** | 25回 | 410問 |
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="stats/ac-heatmap-dark.svg">
+  <img alt="AtCoder 精進ヒートマップ" src="stats/ac-heatmap-light.svg">
+</picture>
 
 このリポジトリで管理している問題数（書き直しは1問として数える）
 
@@ -21,7 +26,7 @@
 |:---:|:---:|:---:|:---:|:---:|:---:|
 | 111 | 88 | 74 | 8 | 0 | 125 |
 
-<sub>2026-11-29 更新｜GitHub Actions で毎日自動更新。AC数は [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/nim16) の値</sub>
+<sub>2026-11-29 更新｜GitHub Actions で毎日自動更新。AC数とヒートマップは [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/nim16) の提出データから集計</sub>
 <!-- ATCODER-STATS:END -->
 
 ## フォルダ構成
