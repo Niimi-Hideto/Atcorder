@@ -16,6 +16,11 @@
 | 🟤茶 | **742** | 742 | 🟢緑まであと **58** | 25回 | 410問 |
 
 <picture>
+  <source media="(prefers-color-scheme: dark)" srcset="stats/rating-dark.svg">
+  <img alt="AtCoder レート推移" src="stats/rating-light.svg">
+</picture>
+
+<picture>
   <source media="(prefers-color-scheme: dark)" srcset="stats/ac-heatmap-dark.svg">
   <img alt="AtCoder 精進ヒートマップ" src="stats/ac-heatmap-light.svg">
 </picture>

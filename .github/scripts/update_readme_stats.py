@@ -1,11 +1,11 @@
 """README.md の成績欄（マーカーで囲んだ区間）と AC ヒートマップを最新にする。
 
-- レート・最高レート・参加回数：AtCoder 公式のコンテスト成績 JSON
+- レート・最高レート・参加回数・レート推移：AtCoder 公式のコンテスト成績 JSON
 - AC 数・ヒートマップ：AtCoder Problems（kenkoooo.com）の提出一覧
 - 問題記号ごとの数：このリポジトリ内の .cpp ファイル（ユニークな問題数）
 
 README は数値が変わったときだけ書き換える（更新日も変わったときだけ進む）。
-ヒートマップの SVG（明暗2枚）は AC か週が変わったときだけ中身が変わるように作る。
+レート推移の SVG はコンテストのたび、ヒートマップの SVG は AC か週が変わったときだけ中身が変わるように作る。
 標準ライブラリのみで動く。リポジトリのルートで実行する。
 """
 
@@ -22,6 +22,7 @@ from pathlib import Path
 USER = "nim16"
 README = Path("README.md")
 HEATMAPS = {t: Path(f"stats/ac-heatmap-{t}.svg") for t in ("light", "dark")}
+RATING_CHARTS = {t: Path(f"stats/rating-{t}.svg") for t in ("light", "dark")}
 START = "<!-- ATCODER-STATS:START -->"
 END = "<!-- ATCODER-STATS:END -->"
 HEADERS = {
@@ -198,13 +199,118 @@ def build_heatmap(first: dict, today: date, theme: str) -> str:
     return "\n".join(out) + "\n"
 
 
+# ---------------------------------------------------------------- レート推移
+
+# 色帯（下限, AtCoder の色）
+BANDS = [
+    (0, "#808080"), (400, "#804000"), (800, "#008000"), (1200, "#00C0C0"),
+    (1600, "#0000FF"), (2000, "#C0C000"), (2400, "#FF8000"), (2800, "#FF0000"),
+]
+CHART_THEMES = {
+    "light": {"text": "#57606a", "title": "#1f2328", "line": "#57606a",
+              "grid": "#d0d7de", "band": 0.16, "ring": "#ffffff"},
+    "dark": {"text": "#8b949e", "title": "#e6edf3", "line": "#8b949e",
+             "grid": "#30363d", "band": 0.28, "ring": "#0d1117"},
+}
+
+
+def band_color(rating: int) -> str:
+    return [c for low, c in BANDS if rating >= low][-1]
+
+
+def build_rating_chart(rated: list, theme: str) -> str:
+    pal = CHART_THEMES[theme]
+    points = [(datetime.fromisoformat(h["EndTime"]).date(), h["NewRating"]) for h in rated]
+    rating, highest = points[-1][1], max(r for _, r in points)
+
+    # 縦軸：0 から「最高レートの次の色の境界 + 200」まで（次の色の帯が見えるように）
+    next_border = next((low for low, _ in BANDS if low > highest), highest + 400)
+    y_max = next_border + 200
+
+    width, height = 727, 230
+    left, right, top, bottom = 38, 14, 34, 24
+    plot_w, plot_h = width - left - right, height - top - bottom
+    d0, d1 = points[0][0], points[-1][0]
+    span = max((d1 - d0).days, 1)
+
+    def x(d: date) -> float:
+        return left + plot_w * (d - d0).days / span if len(points) > 1 else left + plot_w / 2
+
+    def y(r: float) -> float:
+        return top + plot_h * (1 - r / y_max)
+
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" '
+        f'viewBox="0 0 {width} {height}" role="img" aria-label="AtCoder rating history">',
+        "<style>",
+        "text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI','Hiragino Sans','Noto Sans JP',sans-serif;"
+        f"fill:{pal['text']};font-size:10px}}",
+        f".t{{font-size:13px;font-weight:600;fill:{pal['title']}}}.s{{font-size:11px}}",
+        "</style>",
+        '<text class="t" x="0" y="15">AtCoder レート推移</text>',
+        f'<text class="s" x="{width - right}" y="15" text-anchor="end">'
+        f"現在 {rating} ・ 最高 {highest} ・ {len(points)}回</text>",
+    ]
+
+    # 色帯
+    for i, (low, color) in enumerate(BANDS):
+        if low >= y_max:
+            break
+        high = min(BANDS[i + 1][0] if i + 1 < len(BANDS) else y_max, y_max)
+        out.append(
+            f'<rect x="{left}" y="{y(high):.1f}" width="{plot_w}" height="{y(low) - y(high):.1f}" '
+            f'fill="{color}" fill-opacity="{pal["band"]}"/>'
+        )
+
+    # 目盛り（200 ごと）
+    for r in range(0, y_max + 1, 200):
+        out.append(f'<text x="{left - 6}" y="{y(r) + 3.5:.1f}" text-anchor="end">{r}</text>')
+
+    # 月ラベル：各月の1日の位置（最初の月は開始位置）
+    months, m = [], date(d0.year, d0.month, 1)
+    while m <= d1:
+        months.append(max(m, d0))
+        m = date(m.year + (m.month == 12), m.month % 12 + 1, 1)
+    last_x = -100.0
+    for m in months:
+        mx = x(m)
+        if mx - last_x >= 40:
+            out.append(f'<text x="{mx:.1f}" y="{height - 6}" text-anchor="middle">{m.month}月</text>')
+            out.append(
+                f'<line x1="{mx:.1f}" y1="{top}" x2="{mx:.1f}" y2="{top + plot_h}" '
+                f'stroke="{pal["grid"]}" stroke-dasharray="2 3"/>'
+            )
+            last_x = mx
+
+    # 折れ線と点（点はそのときのレートの色）
+    path = " ".join(f"{x(d):.1f},{y(r):.1f}" for d, r in points)
+    out.append(f'<polyline points="{path}" fill="none" stroke="{pal["line"]}" stroke-width="1.5"/>')
+    for d, r in points:
+        out.append(
+            f'<circle cx="{x(d):.1f}" cy="{y(r):.1f}" r="3.5" fill="{band_color(r)}" '
+            f'stroke="{pal["ring"]}" stroke-width="1"/>'
+        )
+
+    # 最新値のラベル
+    lx, ly = x(points[-1][0]), y(rating)
+    out.append(f'<text class="s" x="{lx - 7:.1f}" y="{ly - 8:.1f}" text-anchor="end">{rating}</text>')
+    out.append("</svg>")
+    return "\n".join(out) + "\n"
+
+
+def picture(paths: dict, alt: str) -> list:
+    """GitHub のテーマに合わせてライト／ダークの画像を出し分ける。"""
+    return [
+        "<picture>",
+        f'  <source media="(prefers-color-scheme: dark)" srcset="{paths["dark"].as_posix()}">',
+        f'  <img alt="{alt}" src="{paths["light"].as_posix()}">',
+        "</picture>",
+    ]
+
+
 # ---------------------------------------------------------------- README
 
-def build_block(updated: str, ac: int) -> str:
-    history = fetch_json(f"https://atcoder.jp/users/{USER}/history/json")
-    rated = [h for h in history if h.get("IsRated")]
-    if not rated:
-        raise RuntimeError("レーティング対象のコンテスト履歴が取得できませんでした")
+def build_block(updated: str, ac: int, rated: list) -> str:
     rating = rated[-1]["NewRating"]
     highest = max(h["NewRating"] for h in rated)
 
@@ -223,10 +329,9 @@ def build_block(updated: str, ac: int) -> str:
         "|:---:|:---:|:---:|:---:|:---:|:---:|",
         f"| {emoji}{name} | **{rating}** | {highest} | {to_next} | {len(rated)}回 | {ac}問 |",
         "",
-        "<picture>",
-        f'  <source media="(prefers-color-scheme: dark)" srcset="{HEATMAPS["dark"].as_posix()}">',
-        f'  <img alt="AtCoder 精進ヒートマップ" src="{HEATMAPS["light"].as_posix()}">',
-        "</picture>",
+        *picture(RATING_CHARTS, "AtCoder レート推移"),
+        "",
+        *picture(HEATMAPS, "AtCoder 精進ヒートマップ"),
         "",
         "このリポジトリで管理している問題数（書き直しは1問として数える）",
         "",
@@ -252,12 +357,18 @@ def main() -> int:
 
     today = datetime.now(JST).date()
     first = first_ac_dates(fetch_submissions())
+    history = fetch_json(f"https://atcoder.jp/users/{USER}/history/json")
+    rated = [h for h in history if h.get("IsRated")]
+    if not rated:
+        raise RuntimeError("レーティング対象のコンテスト履歴が取得できませんでした")
 
     for theme, path in HEATMAPS.items():
         path.parent.mkdir(exist_ok=True)
         path.write_text(build_heatmap(first, today, theme), encoding="utf-8")
+    for theme, path in RATING_CHARTS.items():
+        path.write_text(build_rating_chart(rated, theme), encoding="utf-8")
 
-    new_block = build_block(today.isoformat(), len(first))
+    new_block = build_block(today.isoformat(), len(first), rated)
     head, rest = text.split(START, 1)
     old_block, tail = rest.split(END, 1)
     old_block = START + old_block + END
