@@ -2,8 +2,8 @@ name: README の成績を更新
 
 on:
   schedule:
-    # 毎日 0:17（日本時間）。ABC のレート反映後に走るよう日付が変わってから
-    - cron: "17 15 * * *"
+    # 毎週日曜 3:17（日本時間）。土曜の ABC のレート反映を待ってから走らせる
+    - cron: "17 18 * * 6"
   workflow_dispatch: # Actions 画面から手動実行できるようにする
 
 permissions:

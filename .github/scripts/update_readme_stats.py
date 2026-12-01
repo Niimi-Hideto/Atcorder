@@ -483,7 +483,7 @@ def build_block(updated: str) -> str:
         "",
         *picture(HEATMAPS, "AtCoder 精進ヒートマップ"),
         "",
-        f"<sub>GitHub Actions で毎日自動更新（{updated} 更新）。"
+        f"<sub>GitHub Actions で毎週日曜に自動更新（{updated} 更新）。"
         f"AC数と精進のグラフは [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/{USER}) の提出データから集計</sub>",
         END,
     ]
@@ -513,18 +513,23 @@ def main() -> int:
         (RATING_CHARTS, lambda t: build_rating_chart(rated, t)),
         (CARDS, lambda t: build_card(rated, len(first), t)),
     ]
+    images_changed = False
     for paths, build in outputs:
         for theme, path in paths.items():
-            path.parent.mkdir(exist_ok=True)
-            path.write_text(build(theme), encoding="utf-8")
+            svg = build(theme)
+            if not path.exists() or path.read_text(encoding="utf-8") != svg:
+                images_changed = True
+                path.parent.mkdir(exist_ok=True)
+                path.write_text(svg, encoding="utf-8")
 
     new_block = build_block(today.isoformat())
     head, rest = text.split(START, 1)
     old_block, tail = rest.split(END, 1)
     old_block = START + old_block + END
 
-    if strip_date(old_block) == strip_date(new_block):
-        print("README は変化なし")
+    # 画像だけ変わったときも更新日を進める
+    if not images_changed and strip_date(old_block) == strip_date(new_block):
+        print("変化なし")
         return 0
 
     README.write_text(head + new_block + tail, encoding="utf-8")
