@@ -5,7 +5,7 @@
 - 問題記号ごとの数：このリポジトリ内の .cpp ファイル（ユニークな問題数）
 
 README は数値が変わったときだけ書き換える（更新日も変わったときだけ進む）。
-レート推移の SVG はコンテストのたび、ヒートマップの SVG は AC か週が変わったときだけ中身が変わるように作る。
+レート推移の SVG はコンテストのたび、ヒートマップの SVG は提出か週が変わったときだけ中身が変わるように作る。
 標準ライブラリのみで動く。リポジトリのルートで実行する。
 """
 
@@ -109,8 +109,8 @@ CELL, GAP = 11, 2
 STEP = CELL + GAP
 WEEKS = 53
 LEFT, TOP = 30, 46
-# 1日に初ACした問題数 → 色の段階（0〜4）
-LEVELS = [(7, 4), (4, 3), (2, 2), (1, 1)]
+# 1日の提出数 → 色の段階（0〜4）
+LEVELS = [(11, 4), (6, 3), (3, 2), (1, 1)]
 # GitHub のテーマごとの配色（README では <picture> で出し分ける）
 THEMES = {
     "light": {"text": "#57606a", "title": "#1f2328",
@@ -142,9 +142,10 @@ def streaks(days: set, today: date):
     return cur, best
 
 
-def build_heatmap(first: dict, today: date, theme: str) -> str:
+def build_heatmap(subs: list, today: date, theme: str) -> str:
     pal = THEMES[theme]
-    per_day = Counter(d for d, _ in first.values())
+    # AC 以外や解き直しも含めて、その日に提出した数を数える
+    per_day = Counter(datetime.fromtimestamp(s["epoch_second"], JST).date() for s in subs)
     # 列＝週（日曜はじまり）。今週の土曜までを描き、未来の日も空マスで置く
     # （日付が進むだけでは SVG が変わらないようにするため）
     end = today + timedelta(days=(5 - today.weekday()) % 7)
@@ -163,7 +164,7 @@ def build_heatmap(first: dict, today: date, theme: str) -> str:
         f".t{{font-size:13px;font-weight:600;fill:{pal['title']}}}.s{{font-size:11px}}",
         "".join(f".l{i}{{fill:{c}}}" for i, c in enumerate(pal["levels"])),
         "</style>",
-        f'<text class="s" x="0" y="15">直近1年 {in_range}問 ・ 連続 {cur}日（最長 {best}日）</text>',
+        f'<text class="s" x="0" y="15">直近1年 {in_range}提出 ・ 連続 {cur}日（最長 {best}日）</text>',
     ]
 
     # 月ラベル：その月の1日を含む週の列に置く（前のラベルと近すぎたら省く）
@@ -199,7 +200,7 @@ def build_heatmap(first: dict, today: date, theme: str) -> str:
             f'<rect class="l{lv}" x="{lx + lv * STEP}" y="{ly}" width="{CELL}" height="{CELL}" rx="2"/>'
         )
     out.append(f'<text x="{lx + 5 * STEP + 4}" y="{ly + 9}">多</text>')
-    out.append(f'<text x="0" y="{ly + 9}">1マス＝1日（日本時間）に初めてACした問題数</text>')
+    out.append(f'<text x="0" y="{ly + 9}">1マス＝1日（日本時間）の提出数</text>')
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
@@ -501,14 +502,15 @@ def main() -> int:
         return 1
 
     today = datetime.now(JST).date()
-    first = first_acs(fetch_submissions())
+    subs = fetch_submissions()
+    first = first_acs(subs)
     history = fetch_json(f"https://atcoder.jp/users/{USER}/history/json")
     rated = [h for h in history if h.get("IsRated")]
     if not rated or not first:
         raise RuntimeError("コンテスト履歴または提出データが取得できませんでした")
 
     outputs = [
-        (HEATMAPS, lambda t: build_heatmap(first, today, t)),
+        (HEATMAPS, lambda t: build_heatmap(subs, today, t)),
         (CUMULATIVE, lambda t: build_cumulative(first, t)),
         (RATING_CHARTS, lambda t: build_rating_chart(rated, t)),
         (CARDS, lambda t: build_card(rated, len(first), t)),

@@ -29,7 +29,7 @@ C++でAtCoderの過去問（ABC300以降）と『競技プログラミングの�
   <img alt="AtCoder 精進ヒートマップ" src="stats/ac-heatmap-light.svg" width="100%">
 </picture>
 
-<sub>GitHub Actions で毎週日曜に自動更新（2026-12-02 更新）。AC数と精進のグラフは [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/nim16) の提出データから集計</sub>
+<sub>GitHub Actions で毎週日曜に自動更新（2026-12-03 更新）。AC数と精進のグラフは [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/nim16) の提出データから集計</sub>
 <!-- ATCODER-STATS:END -->
 
 ## リポジトリの中身
