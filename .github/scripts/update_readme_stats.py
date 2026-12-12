@@ -249,11 +249,11 @@ def build_rating_chart(rated: list, theme: str) -> str:
     points = [(datetime.fromisoformat(h["EndTime"]).date(), h["NewRating"]) for h in rated]
     rating, highest = points[-1][1], max(r for _, r in points)
 
-    # 縦軸：0 から「最高レートの次の色の境界 + 200」まで（次の色の帯が見えるように）
+    # 縦軸：0 から「最高レートの次の色の境界 + 100」まで（次の色の帯が見えるように）
     next_border = next((low for low, _ in BANDS if low > highest), highest + 400)
-    y_max = next_border + 200
+    y_max = next_border + 100
 
-    width, height = 727, 210
+    width, height = 727, 320
     left, right, top, bottom = 38, 14, 14, 24
     plot_w, plot_h = width - left - right, height - top - bottom
     d0, d1 = points[0][0], points[-1][0]
@@ -315,8 +315,11 @@ def build_rating_chart(rated: list, theme: str) -> str:
         )
 
     # 最新値のラベル
+    # 下がったときは点の下に出す（上だと1つ前の点の値に見えてしまう）
     lx, ly = x(points[-1][0]), y(rating)
-    out.append(f'<text class="s" x="{lx - 7:.1f}" y="{ly - 8:.1f}" text-anchor="end">{rating}</text>')
+    fell = len(points) > 1 and rating < points[-2][1]
+    label_y = ly + 18 if fell and ly + 18 < top + plot_h else ly - 8
+    out.append(f'<text class="s" x="{lx - 2:.1f}" y="{label_y:.1f}" text-anchor="end">{rating}</text>')
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
