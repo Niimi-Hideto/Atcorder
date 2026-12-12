@@ -253,15 +253,17 @@ def build_rating_chart(rated: list, theme: str) -> str:
     next_border = next((low for low, _ in BANDS if low > highest), highest + 400)
     y_max = next_border + 100
 
-    # 横長だと傾きがつぶれるので、ほかの画像（幅 727）の 75% の幅にする
-    width, height = 545, 320
+    width, height = 727, 320
     left, right, top, bottom = 38, 14, 14, 24
     plot_w, plot_h = width - left - right, height - top - bottom
     d0, d1 = points[0][0], points[-1][0]
     span = max((d1 - d0).days, 1)
+    pad = 32  # 最初と最後のコンテストの外側に空ける幅
 
     def x(d: date) -> float:
-        return left + plot_w * (d - d0).days / span if len(points) > 1 else left + plot_w / 2
+        if len(points) == 1:
+            return left + plot_w / 2
+        return left + pad + (plot_w - 2 * pad) * (d - d0).days / span
 
     def y(r: float) -> float:
         return top + plot_h * (1 - r / y_max)
@@ -290,14 +292,14 @@ def build_rating_chart(rated: list, theme: str) -> str:
     for r in range(0, y_max + 1, 200):
         out.append(f'<text x="{left - 6}" y="{y(r) + 3.5:.1f}" text-anchor="end">{r}</text>')
 
-    # 月ラベル：各月の1日の位置（最初の月は開始位置）
+    # 月ラベル：各月の1日の位置（グラフの左にはみ出すときは左端）
     months, m = [], date(d0.year, d0.month, 1)
     while m <= d1:
-        months.append(max(m, d0))
+        months.append(m)
         m = date(m.year + (m.month == 12), m.month % 12 + 1, 1)
     last_x = -100.0
     for m in months:
-        mx = x(m)
+        mx = max(x(m), left)
         if mx - last_x >= 40:
             out.append(f'<text x="{mx:.1f}" y="{height - 6}" text-anchor="middle">{m.month}月</text>')
             out.append(
@@ -320,7 +322,7 @@ def build_rating_chart(rated: list, theme: str) -> str:
     lx, ly = x(points[-1][0]), y(rating)
     fell = len(points) > 1 and rating < points[-2][1]
     label_y = ly + 18 if fell and ly + 18 < top + plot_h else ly - 8
-    out.append(f'<text class="s" x="{lx - 2:.1f}" y="{label_y:.1f}" text-anchor="end">{rating}</text>')
+    out.append(f'<text class="s" x="{lx:.1f}" y="{label_y:.1f}" text-anchor="middle">{rating}</text>')
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
@@ -398,12 +400,12 @@ def build_card(rated: list, ac: int, theme: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def picture(paths: dict, alt: str, width: str = "100%") -> list:
+def picture(paths: dict, alt: str) -> list:
     """GitHub のテーマに合わせてライト／ダークの画像を出し分ける。"""
     return [
         "<picture>",
         f'  <source media="(prefers-color-scheme: dark)" srcset="{paths["dark"].as_posix()}">',
-        f'  <img alt="{alt}" src="{paths["light"].as_posix()}" width="{width}">',
+        f'  <img alt="{alt}" src="{paths["light"].as_posix()}" width="100%">',
         "</picture>",
     ]
 
@@ -511,9 +513,7 @@ def build_block(updated: str) -> str:
         "",
         "## レート推移",
         "",
-        '<p align="center">',
-        *picture(RATING_CHARTS, "AtCoder レート推移", "75%"),
-        "</p>",
+        *picture(RATING_CHARTS, "AtCoder レート推移"),
         "",
         "## 精進",
         "",
