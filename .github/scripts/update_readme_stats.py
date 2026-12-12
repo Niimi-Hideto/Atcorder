@@ -318,12 +318,12 @@ def build_rating_chart(rated: list, theme: str) -> str:
             f'stroke="{pal["ring"]}" stroke-width="1"/>'
         )
 
-    # 最新値のラベル
-    # 下がったときは点の下に出す（上だと1つ前の点の値に見えてしまう）
+    # 最新値のラベル：常に点の上に出す
+    # 下がったときは左上から線が来るので、重ならないよう右に寄せる
     lx, ly = x(points[-1][0]), y(rating)
     fell = len(points) > 1 and rating < points[-2][1]
-    label_y = ly + 18 if fell and ly + 18 < top + plot_h else ly - 8
-    out.append(f'<text class="s" x="{lx:.1f}" y="{label_y:.1f}" text-anchor="middle">{rating}</text>')
+    anchor = "start" if fell else "middle"
+    out.append(f'<text class="s" x="{lx:.1f}" y="{ly - 8:.1f}" text-anchor="{anchor}">{rating}</text>')
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
