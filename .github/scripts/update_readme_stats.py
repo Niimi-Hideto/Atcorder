@@ -2,8 +2,9 @@
 
 - レート・最高レート・参加回数・レート推移：AtCoder 公式のコンテスト成績 JSON
 - AC 数・ヒートマップ：AtCoder Problems（kenkoooo.com）の提出一覧
-- 問題記号ごとの数：このリポジトリ内の .cpp ファイル（ユニークな問題数）
 
+直前の土曜までの提出データがまだそろっていなければ、何も書き換えずに終わる。
+定期実行では、その週のヒートマップが更新済みのときも何もしない（月曜・火曜は予備の実行）。
 README は数値が変わったときだけ書き換える（更新日も変わったときだけ進む）。
 レート推移の SVG はコンテストのたび、ヒートマップの SVG は週が変わったときだけ中身が変わるように作る。
 標準ライブラリのみで動く。リポジトリのルートで実行する。
@@ -11,6 +12,7 @@ README は数値が変わったときだけ書き換える（更新日も変わ�
 
 import gzip
 import json
+import os
 import re
 import sys
 import time
@@ -83,6 +85,22 @@ def category_of(problem_id: str, contest_id: str) -> str:
     return "その他"
 
 
+def last_saturday(today: date) -> date:
+    """直前に終わった週（日曜はじまり）の最終日。今日が土曜なら1週間前の土曜。"""
+    return today - timedelta(days=(today.weekday() + 2) % 7 or 7)
+
+
+def data_is_ready(week_end: date) -> bool:
+    """AtCoder Problems の収集が week_end の終わりまで進んだか。
+
+    自分が提出していない日と収集の遅れを区別するため、全ユーザーの提出で判断する。
+    """
+    next_day = datetime.combine(week_end + timedelta(days=1), datetime.min.time(), JST)
+    return bool(fetch_json(
+        f"https://kenkoooo.com/atcoder/atcoder-api/v3/from/{int(next_day.timestamp())}"
+    ))
+
+
 def first_acs(subs) -> dict:
     """問題ごとに (初めて AC した日（日本時間）, 分類) を返す。"""
     first = {}
@@ -149,7 +167,7 @@ def build_heatmap(subs: list, today: date, theme: str) -> str:
     # 列＝週（日曜はじまり）。終わった週だけを描く（右端＝直前の土曜までの1週間）。
     # 日曜に更新するので、始まったばかりの週を出すとほぼ空の列が1週間残ってしまう。
     # 提出数と連続日数も、表示に合わせてその土曜までで数える
-    end = today - timedelta(days=(today.weekday() + 2) % 7 or 7)
+    end = last_saturday(today)
     start = end - timedelta(days=WEEKS * 7 - 1)
     per_day = Counter({d: n for d, n in per_day.items() if d <= end})
     in_range = sum(n for d, n in per_day.items() if d >= start)
@@ -504,7 +522,20 @@ def main() -> int:
         return 1
 
     today = datetime.now(JST).date()
+    week_end = last_saturday(today)
+    if not data_is_ready(week_end):
+        print(f"提出データが {week_end}（土）までそろっていないため、更新を見送りました")
+        return 0
+    time.sleep(2)
+
     subs = fetch_submissions()
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and all(
+        path.exists() and path.read_text(encoding="utf-8") == build_heatmap(subs, today, theme)
+        for theme, path in HEATMAPS.items()
+    ):
+        print(f"{week_end}（土）までの週は更新済みです")
+        return 0
+
     first = first_acs(subs)
     history = fetch_json(f"https://atcoder.jp/users/{USER}/history/json")
     rated = [h for h in history if h.get("IsRated")]
