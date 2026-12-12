@@ -5,7 +5,7 @@
 - 問題記号ごとの数：このリポジトリ内の .cpp ファイル（ユニークな問題数）
 
 README は数値が変わったときだけ書き換える（更新日も変わったときだけ進む）。
-レート推移の SVG はコンテストのたび、ヒートマップの SVG は提出か週が変わったときだけ中身が変わるように作る。
+レート推移の SVG はコンテストのたび、ヒートマップの SVG は週が変わったときだけ中身が変わるように作る。
 標準ライブラリのみで動く。リポジトリのルートで実行する。
 """
 
@@ -146,12 +146,14 @@ def build_heatmap(subs: list, today: date, theme: str) -> str:
     pal = THEMES[theme]
     # AC 以外や解き直しも含めて、その日に提出した数を数える
     per_day = Counter(datetime.fromtimestamp(s["epoch_second"], JST).date() for s in subs)
-    # 列＝週（日曜はじまり）。今週の土曜までを描き、未来の日も空マスで置く
-    # （日付が進むだけでは SVG が変わらないようにするため）
-    end = today + timedelta(days=(5 - today.weekday()) % 7)
+    # 列＝週（日曜はじまり）。終わった週だけを描く（右端＝直前の土曜までの1週間）。
+    # 日曜に更新するので、始まったばかりの週を出すとほぼ空の列が1週間残ってしまう。
+    # 提出数と連続日数も、表示に合わせてその土曜までで数える
+    end = today - timedelta(days=(today.weekday() + 2) % 7 or 7)
     start = end - timedelta(days=WEEKS * 7 - 1)
-    in_range = sum(n for d, n in per_day.items() if start <= d <= today)
-    cur, best = streaks(set(per_day), today)
+    per_day = Counter({d: n for d, n in per_day.items() if d <= end})
+    in_range = sum(n for d, n in per_day.items() if d >= start)
+    cur, best = streaks(set(per_day), end + timedelta(days=1))
 
     width = LEFT + WEEKS * STEP + 8
     height = TOP + 7 * STEP + 30
@@ -185,7 +187,7 @@ def build_heatmap(subs: list, today: date, theme: str) -> str:
     for w in range(WEEKS):
         for r in range(7):
             d = start + timedelta(days=w * 7 + r)
-            lv = level_of(per_day.get(d, 0)) if d <= today else 0
+            lv = level_of(per_day.get(d, 0))
             out.append(
                 f'<rect class="l{lv}" x="{LEFT + w * STEP}" y="{TOP + r * STEP}" '
                 f'width="{CELL}" height="{CELL}" rx="2"/>'
