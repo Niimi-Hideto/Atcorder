@@ -361,14 +361,21 @@ def build_card(rated: list, ac: int, theme: str) -> str:
         "</style>",
         f'<text class="t" x="0" y="15">AtCoder {USER}</text>',
         f'<text class="m" x="{width}" y="15" text-anchor="end">'
-        f"最高 {highest} ・ {len(rated)}回参加 ・ {ac} AC</text>",
+        f"{len(rated)}回参加 ・ {ac} AC</text>",
         f'<text class="r" x="0" y="66">{rating}</text>',
-        f'<text class="c" x="{len(str(rating)) * 25 + 8}" y="66">{name}</text>',
+        f'<text class="c" x="{len(str(rating)) * 27 + 6}" y="66">{name}</text>',
         f'<rect x="0" y="{bar_y}" width="{width}" height="{bar_h}" rx="5" fill="{pal["track"]}"/>',
     ]
     if nxt:
         high, next_name, next_color = nxt[0], nxt[1], tint(band_color(nxt[0]))
         ratio = (rating - low) / (high - low)
+        # 最高レートから下がっている分を薄く見せる（上の色まで行っていたら右端まで）
+        peak = (min(highest, high) - low) / (high - low)
+        if highest > rating:
+            out.append(
+                f'<rect x="0" y="{bar_y}" width="{width * peak:.1f}" height="{bar_h}" rx="5" '
+                f'fill="{color}" fill-opacity="0.35"/>'
+            )
         out += [
             f'<rect x="0" y="{bar_y}" width="{width * ratio:.1f}" height="{bar_h}" rx="5" fill="{color}"/>',
             f'<text class="m" x="{width}" y="66" text-anchor="end">'
@@ -376,9 +383,13 @@ def build_card(rated: list, ac: int, theme: str) -> str:
             f'<tspan font-weight="600" fill="{pal["title"]}">{high - rating}</tspan></text>',
             f'<text x="0" y="{bar_y + bar_h + 16}">{low}</text>',
             f'<text x="{width}" y="{bar_y + bar_h + 16}" text-anchor="end">{high}</text>',
+            # 最高レートはバーの該当位置の真下に置く（両端の目盛りとは重ねない）
+            f'<text x="{min(max(width * peak, 55), width - 55):.1f}" y="{bar_y + bar_h + 16}" '
+            f'text-anchor="middle">最高 <tspan font-weight="600" fill="{pal["title"]}">{highest}</tspan></text>',
         ]
     else:
         out.append(f'<rect x="0" y="{bar_y}" width="{width}" height="{bar_h}" rx="5" fill="{color}"/>')
+        out.append(f'<text x="{width}" y="{bar_y + bar_h + 16}" text-anchor="end">最高 {highest}</text>')
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
