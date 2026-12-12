@@ -253,12 +253,13 @@ def build_rating_chart(rated: list, theme: str) -> str:
     next_border = next((low for low, _ in BANDS if low > highest), highest + 400)
     y_max = next_border + 100
 
-    width, height = 727, 320
+    # 横長だと傾きがつぶれるので、ほかの画像（幅 727）の 75% の幅にする
+    width, height = 545, 320
     left, right, top, bottom = 38, 14, 14, 24
     plot_w, plot_h = width - left - right, height - top - bottom
     d0, d1 = points[0][0], points[-1][0]
     span = max((d1 - d0).days, 1)
-    pad = 32  # 最初と最後のコンテストの外側に空ける幅
+    pad = 24  # 最初と最後のコンテストの外側に空ける幅
 
     def x(d: date) -> float:
         if len(points) == 1:
@@ -400,12 +401,12 @@ def build_card(rated: list, ac: int, theme: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def picture(paths: dict, alt: str) -> list:
+def picture(paths: dict, alt: str, width: str = "100%") -> list:
     """GitHub のテーマに合わせてライト／ダークの画像を出し分ける。"""
     return [
         "<picture>",
         f'  <source media="(prefers-color-scheme: dark)" srcset="{paths["dark"].as_posix()}">',
-        f'  <img alt="{alt}" src="{paths["light"].as_posix()}" width="100%">',
+        f'  <img alt="{alt}" src="{paths["light"].as_posix()}" width="{width}">',
         "</picture>",
     ]
 
@@ -513,7 +514,9 @@ def build_block(updated: str) -> str:
         "",
         "## レート推移",
         "",
-        *picture(RATING_CHARTS, "AtCoder レート推移"),
+        '<p align="center">',
+        *picture(RATING_CHARTS, "AtCoder レート推移", "75%"),
+        "</p>",
         "",
         "## 精進",
         "",
