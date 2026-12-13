@@ -324,9 +324,9 @@ def build_rating_chart(rated: list, theme: str) -> str:
     hd, hr = max(points, key=lambda p: (p[1], p[0]))
     hx, hy = x(hd), y(hr)
     out += [
-        f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="4.5" fill="{band_color(hr)}" '
+        f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="5" fill="{band_color(hr)}" '
         f'stroke="{pal["ring"]}" stroke-width="1.5"/>',
-        f'<text class="s" x="{hx:.1f}" y="{hy - 10:.1f}" text-anchor="middle">'
+        f'<text class="s" x="{hx:.1f}" y="{hy - 10.5:.1f}" text-anchor="middle">'
         f'最高 <tspan font-weight="600" fill="{pal["title"]}">{hr}</tspan></text>',
     ]
     out.append("</svg>")
