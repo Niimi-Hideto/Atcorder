@@ -320,13 +320,13 @@ def build_rating_chart(rated: list, theme: str) -> str:
 
     # 最高レートの点に値を付ける（AtCoder のグラフと同じ。今のレートはカードに出ている）。
     # 同じ値が何度かあれば一番新しい点。両隣はそれ以下なので、真上に置けば線と重ならない
-    # 近くに似た高さの点があってもどれかわかるよう、最高の点だけ一回り大きく描き直す
+    # 近くに似た高さの点があってもどれかわかるよう、最高の点だけ少し大きく描き直す
     hd, hr = max(points, key=lambda p: (p[1], p[0]))
     hx, hy = x(hd), y(hr)
     out += [
-        f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="5.5" fill="{band_color(hr)}" '
+        f'<circle cx="{hx:.1f}" cy="{hy:.1f}" r="4.5" fill="{band_color(hr)}" '
         f'stroke="{pal["ring"]}" stroke-width="1.5"/>',
-        f'<text class="s" x="{hx:.1f}" y="{hy - 11:.1f}" text-anchor="middle">'
+        f'<text class="s" x="{hx:.1f}" y="{hy - 10:.1f}" text-anchor="middle">'
         f'最高 <tspan font-weight="600" fill="{pal["title"]}">{hr}</tspan></text>',
     ]
     out.append("</svg>")
