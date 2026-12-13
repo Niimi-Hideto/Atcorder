@@ -247,7 +247,7 @@ def band_color(rating: int) -> str:
 def build_rating_chart(rated: list, theme: str) -> str:
     pal = CHART_THEMES[theme]
     points = [(datetime.fromisoformat(h["EndTime"]).date(), h["NewRating"]) for h in rated]
-    rating, highest = points[-1][1], max(r for _, r in points)
+    highest = max(r for _, r in points)
 
     # 縦軸：0 から「最高レートの次の色の境界 + 100」まで（次の色の帯が見えるように）
     next_border = next((low for low, _ in BANDS if low > highest), highest + 400)
@@ -318,12 +318,13 @@ def build_rating_chart(rated: list, theme: str) -> str:
             f'stroke="{pal["ring"]}" stroke-width="1"/>'
         )
 
-    # 最新値のラベル：常に点の上に出す
-    # 下がったときは左上から線が来るので、重ならないよう右に寄せる
-    lx, ly = x(points[-1][0]), y(rating)
-    fell = len(points) > 1 and rating < points[-2][1]
-    anchor = "start" if fell else "middle"
-    out.append(f'<text class="s" x="{lx:.1f}" y="{ly - 8:.1f}" text-anchor="{anchor}">{rating}</text>')
+    # 最高レートの点に値を付ける（AtCoder のグラフと同じ。今のレートはカードに出ている）。
+    # 同じ値が何度かあれば一番新しい点。両隣はそれ以下なので、真上に置けば線と重ならない
+    hd, hr = max(points, key=lambda p: (p[1], p[0]))
+    out.append(
+        f'<text class="s" x="{x(hd):.1f}" y="{y(hr) - 9:.1f}" text-anchor="middle">'
+        f'最高 <tspan font-weight="600" fill="{pal["title"]}">{hr}</tspan></text>'
+    )
     out.append("</svg>")
     return "\n".join(out) + "\n"
 
