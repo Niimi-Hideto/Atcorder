@@ -12,10 +12,12 @@ C++でAtCoderの過去問（ABC300以降）と『競技プログラミングの�
 
 ## レート推移
 
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="stats/rating-dark.svg">
-  <img alt="AtCoder レート推移" src="stats/rating-light.svg" width="100%">
+  <img alt="AtCoder レート推移" src="stats/rating-light.svg" width="75%">
 </picture>
+</p>
 
 ## 精進
 
@@ -29,7 +31,7 @@ C++でAtCoderの過去問（ABC300以降）と『競技プログラミングの�
   <img alt="AtCoder 精進ヒートマップ" src="stats/ac-heatmap-light.svg" width="100%">
 </picture>
 
-<sub>GitHub Actions で毎週日曜に自動更新（2026-12-06 更新）。AC数と精進のグラフは [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/nim16) の提出データから集計</sub>
+<sub>GitHub Actions で毎週日曜に自動更新（2026-12-23 更新）。AC数と精進のグラフは [AtCoder Problems](https://kenkoooo.com/atcoder/#/user/nim16) の提出データから集計</sub>
 <!-- ATCODER-STATS:END -->
 
 ## リポジトリの中身
